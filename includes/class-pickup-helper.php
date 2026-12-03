@@ -154,6 +154,14 @@ class Pickup_Helper {
 		}
 
 		if ( '' === $point ) {
+			$identifier = trim( (string) $order->get_meta( Bus_Stations::META_IDENTIFIER ) );
+			if ( '' !== $identifier ) {
+				$stations = Bus_Stations::all_stations();
+				$point    = isset( $stations[ $identifier ]['label'] ) ? (string) $stations[ $identifier ]['label'] : '';
+			}
+		}
+
+		if ( '' === $point ) {
 			$point = self::get_city( $order );
 		}
 
