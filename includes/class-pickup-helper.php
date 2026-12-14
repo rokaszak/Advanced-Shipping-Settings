@@ -27,7 +27,7 @@ class Pickup_Helper {
 	}
 
 	public static function can_become_ready( \WC_Order $order ): bool {
-		return in_array( $order->get_status(), [ 'processing', 'on-hold' ], true );
+		return in_array( $order->get_status(), [ 'processing', 'on-hold' ], true ) && ! Missed_Pickup::is_missed( $order );
 	}
 
 	public static function get_shipping_item( \WC_Order $order ): ?\WC_Order_Item_Shipping {

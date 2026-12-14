@@ -167,7 +167,7 @@ class Pickup_Orders_Page {
 	}
 
 	public static function group_views( string $group ): array {
-		return self::GROUP_OWN === $group ? [ 'pending', 'ready' ] : [ 'pending', 'nosms' ];
+		return self::GROUP_OWN === $group ? [ 'pending', 'ready', 'missed' ] : [ 'pending', 'nosms' ];
 	}
 
 	private static function orders_screen_id(): string {
@@ -422,6 +422,8 @@ class Pickup_Orders_Page {
 					continue;
 				}
 				$view = 'nosms';
+			} elseif ( $is_own && Missed_Pickup::is_missed( $order ) ) {
+				$view = 'missed';
 			} else {
 				$view = $is_own && Pickup_Helper::STATUS_READY === $status ? 'ready' : 'pending';
 			}

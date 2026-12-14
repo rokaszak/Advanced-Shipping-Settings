@@ -280,6 +280,53 @@
 	line-height: 1.2;
 }
 
+.ass-pickup-missed {
+	margin: 0 0 12px;
+	padding: 8px 12px;
+	border-left: 4px solid #dba617;
+	background: #fcf9e8;
+}
+
+.ass-pickup-missed-title {
+	margin: 0 0 6px;
+	font-weight: 600;
+}
+
+.ass-pickup-missed-rules {
+	max-height: 220px;
+	overflow-y: auto;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.ass-pickup-missed-rules p {
+	margin: 0 0 6px;
+}
+
+.ass-reschedule-modal,
+.ass-check-modal {
+	max-width: 560px;
+}
+
+.ass-reschedule-field {
+	margin: 0 0 14px;
+}
+
+.ass-reschedule-field label {
+	display: block;
+	margin: 0 0 6px;
+	font-weight: 600;
+}
+
+.ass-reschedule-field select {
+	width: 100%;
+	max-width: 100%;
+}
+
+.ass-reschedule-modal [hidden] {
+	display: none !important;
+}
+
 .ass-pickup-settings .ass-sms-test-result {
 	margin-left: 8px;
 }

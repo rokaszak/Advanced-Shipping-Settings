@@ -148,8 +148,24 @@ class Pickup_Dialog {
 				'exportDone'      => __( 'Done. The PDF with %d order(s) was downloaded.', 'advanced-shipping-settings' ),
 				'exportAgain'     => __( 'Download again', 'advanced-shipping-settings' ),
 				'exportFailed'    => __( 'The PDF could not be created.', 'advanced-shipping-settings' ),
+				'rescheduleTitle' => __( 'Reschedule pickup', 'advanced-shipping-settings' ),
+				'rescheduleIntro' => __( 'Order #%s: choose the new pickup location and date. Saving sets the order to processing and the customer gets the order received email with the new date.', 'advanced-shipping-settings' ),
+				'rescheduleSave'  => __( 'Save and set to processing', 'advanced-shipping-settings' ),
+				'location'        => __( 'Pickup location', 'advanced-shipping-settings' ),
+				'date'            => __( 'Reservation date', 'advanced-shipping-settings' ),
+				'currentDate'     => __( 'Current reservation date: %s', 'advanced-shipping-settings' ),
+				'noLocations'     => __( 'No pickup locations with reservation dates are available.', 'advanced-shipping-settings' ),
+				'noDates'         => __( 'This location has no open reservation dates for the products in this order.', 'advanced-shipping-settings' ),
+				'checkTitle'      => __( 'Check and mark not picked up', 'advanced-shipping-settings' ),
+				'checkIntro'      => __( '%d order(s) selected. Orders whose reservation date has passed are put on hold now, and the customer gets the "Not picked up" email. The other orders are left as they are.', 'advanced-shipping-settings' ),
+				'checkRun'        => __( 'Check orders', 'advanced-shipping-settings' ),
+				'checkRunning'    => __( 'Checking orders…', 'advanced-shipping-settings' ),
+				'checkHeld'       => __( 'Marked not picked up: %d', 'advanced-shipping-settings' ),
+				'checkSkipped'    => __( 'Left unchanged: %d', 'advanced-shipping-settings' ),
 			],
 		];
+
+		$data['missedNonce'] = wp_create_nonce( Missed_Pickup_Admin::NONCE );
 
 		if ( 'order_edit' === $context['context'] ) {
 			$order = wc_get_order( $context['order_id'] );
@@ -200,6 +216,9 @@ class Pickup_Dialog {
 
 	private function skip_reason( \WC_Order $order, string $mode, bool $allow_resend ): string {
 		$status = $order->get_status();
+		if ( in_array( $mode, [ 'edit', 'ready' ], true ) && Missed_Pickup::is_missed( $order ) ) {
+			return __( 'not picked up on its reservation date. Reschedule the pickup first', 'advanced-shipping-settings' );
+		}
 		if ( 'edit' === $mode ) {
 			return '';
 		}
@@ -427,7 +446,7 @@ class Pickup_Dialog {
 			return;
 		}
 
-		$has_content = '' !== Pickup_Code::get_code( $order ) || Pickup_Helper::STATUS_READY === $order->get_status() || Pickup_Sms::get_log( $order );
+		$has_content = '' !== Pickup_Code::get_code( $order ) || Pickup_Helper::STATUS_READY === $order->get_status() || Pickup_Sms::get_log( $order ) || Missed_Pickup::is_missed( $order );
 		if ( ! $has_content ) {
 			return;
 		}
@@ -476,8 +495,22 @@ class Pickup_Dialog {
 		$entry      = Pickup_Sms::last_log_entry( $order );
 		$is_ready   = Pickup_Helper::STATUS_READY === $order->get_status();
 		$time       = Pickup_Helper::get_pickup_time_display( $order );
+		$is_missed  = Missed_Pickup::is_missed( $order );
+		$rules      = $is_missed ? Missed_Pickup::saved_rules( $order ) : '';
 		?>
 		<div class="ass-pickup-box">
+			<?php if ( $is_missed ) : ?>
+				<div class="ass-pickup-missed">
+					<p class="ass-pickup-missed-title"><?php esc_html_e( 'Not picked up on the reservation date', 'advanced-shipping-settings' ); ?></p>
+					<?php if ( '' !== $rules ) : ?>
+						<p class="description"><?php esc_html_e( 'The customer was sent this text:', 'advanced-shipping-settings' ); ?></p>
+						<div class="ass-pickup-missed-rules"><?php echo Missed_Pickup::rules_html( $rules ); ?></div>
+					<?php endif; ?>
+					<p>
+						<button type="button" class="button button-primary ass-missed-reschedule" data-order-id="<?php echo esc_attr( $order->get_id() ); ?>"><?php esc_html_e( 'Reschedule pickup…', 'advanced-shipping-settings' ); ?></button>
+					</p>
+				</div>
+			<?php endif; ?>
 			<?php if ( '' !== $code ) : ?>
 				<p class="ass-pickup-box-label"><?php esc_html_e( 'Pickup code', 'advanced-shipping-settings' ); ?></p>
 				<p class="ass-pickup-box-code"><?php echo esc_html( $code ); ?></p>

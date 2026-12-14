@@ -362,9 +362,6 @@ class Checkout_Handler {
 	 * Get available dates for current cart content.
 	 */
 	public function get_available_dates_for_cart( array $rule ): array {
-		$dates = $rule['dates'] ?? [];
-		$available_dates = [];
-
 		$products_tags = [];
 		$packages = WC()->shipping()->get_packages();
 		foreach ( $packages as $package ) {
@@ -373,6 +370,13 @@ class Checkout_Handler {
 				$products_tags[] = $product->get_tag_ids();
 			}
 		}
+
+		return self::available_dates_for_tags( $rule, $products_tags );
+	}
+
+	public static function available_dates_for_tags( array $rule, array $products_tags ): array {
+		$dates = $rule['dates'] ?? [];
+		$available_dates = [];
 
 		foreach ( $dates as $date_info ) {
 			if ( ! Shipping_Filter::instance()->is_date_visible( $date_info ) ) {

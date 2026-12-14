@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Advanced Shipping Settings
  * Description: Conditionally select which product tags are available in which shipping method (ASAP or BY DATE).
- * Version: 1.7.22
+ * Version: 1.7.24
  * Author: Rokas Zakarauskas
  * Text Domain: advanced-shipping-settings
  * Domain Path: /languages
@@ -28,6 +28,12 @@ add_action( 'before_woocommerce_init', function() {
  * Initialize the plugin after WooCommerce is loaded.
  */
 add_action( 'plugins_loaded', 'ass_initialize_plugin', 20 );
+
+register_deactivation_hook( __FILE__, 'ass_deactivate_plugin' );
+
+function ass_deactivate_plugin() {
+	wp_clear_scheduled_hook( 'ass_missed_pickup_check' );
+}
 
 function ass_initialize_plugin() {
 	if ( ! class_exists( 'WooCommerce' ) ) {

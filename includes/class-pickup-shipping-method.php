@@ -56,6 +56,13 @@ class Pickup_Shipping_Method extends \WC_Shipping_Method {
 				'default'     => '',
 				'desc_tip'    => true,
 			],
+			'missed_rules' => [
+				'title'       => __( 'Missed pickup rules', 'advanced-shipping-settings' ),
+				'type'        => 'textarea',
+				'description' => __( 'Shown in the order received, ready for pickup and not picked up emails. Orders still ready for pickup the day after their reservation date are put on hold and the customer gets the "Not picked up" email with this text. Leave empty to turn this off for this location.', 'advanced-shipping-settings' ),
+				'default'     => '',
+				'desc_tip'    => true,
+			],
 			'fee' => [
 				'title'       => __( 'Pickup fee', 'advanced-shipping-settings' ),
 				'type'        => 'price',

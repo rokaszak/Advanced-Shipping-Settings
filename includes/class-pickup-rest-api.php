@@ -285,7 +285,7 @@ class Pickup_Rest_Api {
 		$picked  = [];
 
 		foreach ( is_array( $orders ) ? $orders : [] as $order ) {
-			if ( ! $order instanceof \WC_Order ) {
+			if ( ! $order instanceof \WC_Order || 'on-hold' === $order->get_status() ) {
 				continue;
 			}
 
@@ -461,6 +461,7 @@ class Pickup_Rest_Api {
 			],
 			'items'                => [],
 			'customer_note'        => (string) $order->get_customer_note(),
+			'missed_pickup_rules'  => Missed_Pickup::is_missed( $order ) ? Missed_Pickup::saved_rules( $order ) : '',
 			'total'                => wc_format_decimal( $order->get_total(), wc_get_price_decimals() ),
 			'currency'             => $order->get_currency(),
 			'payment_method_title' => (string) $order->get_payment_method_title(),

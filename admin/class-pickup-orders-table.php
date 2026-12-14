@@ -53,7 +53,11 @@ class Pickup_Orders_Table extends \WP_List_Table {
 		];
 
 		if ( Pickup_Orders_Page::GROUP_OWN === $this->filters['group'] ) {
-			return 'ready' === $this->filters['view'] ? $completed + $sms + $exports : $ready + $completed + $sms + $exports;
+			if ( 'missed' === $this->filters['view'] ) {
+				return [];
+			}
+			$check = [ 'ass_check_missed' => __( 'Check and mark not picked up', 'advanced-shipping-settings' ) ];
+			return 'ready' === $this->filters['view'] ? $completed + $sms + $check + $exports : $ready + $completed + $sms + $exports;
 		}
 
 		return 'nosms' === $this->filters['view'] ? $sms : Pickup_Orders_Page::external_actions() + $exports;
@@ -136,6 +140,7 @@ class Pickup_Orders_Table extends \WP_List_Table {
 			'pending' => __( 'To prepare', 'advanced-shipping-settings' ),
 			'ready'   => __( 'Ready for pickup', 'advanced-shipping-settings' ),
 			'nosms'   => __( 'Completed without SMS', 'advanced-shipping-settings' ),
+			'missed'  => __( 'Not picked up', 'advanced-shipping-settings' ),
 		];
 
 		echo '<div class="ass-pickup-views">';
@@ -280,6 +285,14 @@ class Pickup_Orders_Table extends \WP_List_Table {
 				'<a href="#" class="ass-pickup-row-action" data-mode="ready" data-order-id="%1$d">%2$s</a>',
 				(int) $item['id'],
 				esc_html__( 'Ready for pickup', 'advanced-shipping-settings' )
+			);
+		}
+
+		if ( 'missed' === $item['view'] ) {
+			$actions['reschedule'] = sprintf(
+				'<a href="#" class="ass-missed-reschedule" data-order-id="%1$d">%2$s</a>',
+				(int) $item['id'],
+				esc_html__( 'Reschedule pickup', 'advanced-shipping-settings' )
 			);
 		}
 

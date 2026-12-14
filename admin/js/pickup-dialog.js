@@ -1112,6 +1112,10 @@
 				exportPdf(checkedValues('input[name="order_ids[]"]'), action === 'ass_export_products_pdf' ? 'products' : 'orders');
 				return;
 			}
+			if (action === 'ass_check_missed') {
+				openMissedCheck(checkedValues('input[name="order_ids[]"]'));
+				return;
+			}
 			if (!Object.prototype.hasOwnProperty.call(modes, action)) {
 				return;
 			}
@@ -1235,6 +1239,334 @@
 			});
 		}, true);
 	}
+
+	function simpleModal(titleText, extraClass) {
+		var busy = false;
+		var buttons = [];
+		var onClose = null;
+		var backdrop = el('div', 'ass-modal-backdrop');
+		var modal = el('div', 'ass-modal' + (extraClass ? ' ' + extraClass : ''));
+		var header = el('div', 'ass-modal-header');
+		var title = el('h2', '', titleText);
+		var closeButton = el('button', 'ass-modal-close');
+		var body = el('div', 'ass-modal-body');
+		var footer = el('div', 'ass-modal-footer');
+
+		modal.setAttribute('role', 'dialog');
+		modal.setAttribute('aria-modal', 'true');
+		modal.setAttribute('aria-labelledby', 'ass-simple-modal-title');
+		title.id = 'ass-simple-modal-title';
+		closeButton.type = 'button';
+		closeButton.setAttribute('aria-label', t.close);
+		closeButton.appendChild(el('span', 'dashicons dashicons-no-alt'));
+		header.appendChild(title);
+		header.appendChild(closeButton);
+		modal.appendChild(header);
+		modal.appendChild(body);
+		modal.appendChild(footer);
+		backdrop.appendChild(modal);
+		document.body.appendChild(backdrop);
+		document.body.classList.add('ass-modal-open');
+
+		function onKey(event) {
+			if (event.key === 'Escape') {
+				close();
+			}
+		}
+
+		function close() {
+			if (busy) {
+				return;
+			}
+			document.removeEventListener('keydown', onKey);
+			document.body.classList.remove('ass-modal-open');
+			if (backdrop.parentNode) {
+				backdrop.parentNode.removeChild(backdrop);
+			}
+			if (onClose) {
+				onClose();
+			}
+		}
+
+		function setButtons(list) {
+			footer.textContent = '';
+			buttons = [];
+			list.forEach(function (item) {
+				var node = el('button', 'button' + (item.primary ? ' button-primary' : ''), item.label);
+				node.type = 'button';
+				node.addEventListener('click', item.onClick);
+				if (item.ref) {
+					item.ref(node);
+				}
+				buttons.push(node);
+				footer.appendChild(node);
+			});
+		}
+
+		function setBusy(state) {
+			busy = state;
+			closeButton.disabled = state;
+			buttons.forEach(function (node) {
+				node.disabled = state || node.dataset.blocked === '1';
+			});
+		}
+
+		function message(text, isError) {
+			body.textContent = '';
+			body.appendChild(el('p', isError ? 'ass-modal-error' : 'ass-modal-loading', text));
+			setButtons([{ label: t.close, onClick: close }]);
+		}
+
+		closeButton.addEventListener('click', close);
+		backdrop.addEventListener('mousedown', function (event) {
+			if (event.target === backdrop) {
+				close();
+			}
+		});
+		document.addEventListener('keydown', onKey);
+
+		return {
+			body: body,
+			close: close,
+			setButtons: setButtons,
+			setBusy: setBusy,
+			message: message,
+			isBusy: function () {
+				return busy;
+			},
+			release: function () {
+				busy = false;
+			},
+			onClose: function (callback) {
+				onClose = callback;
+			}
+		};
+	}
+
+	function openReschedule(orderId) {
+		if (!orderId) {
+			return;
+		}
+
+		var dialog = simpleModal(t.rescheduleTitle, 'ass-reschedule-modal');
+		var body = dialog.body;
+		var close = dialog.close;
+		var setButtons = dialog.setButtons;
+		var setBusy = dialog.setBusy;
+		var message = dialog.message;
+
+		function render(data) {
+			body.textContent = '';
+			body.appendChild(el('p', 'ass-modal-summary', format(t.rescheduleIntro, data.number)));
+
+			if (data.currentDate) {
+				body.appendChild(el('p', 'description', format(t.currentDate, data.currentDate)));
+			}
+
+			if (!data.locations || data.locations.length === 0) {
+				body.appendChild(el('p', 'ass-modal-error', t.noLocations));
+				setButtons([{ label: t.close, onClick: close }]);
+				return;
+			}
+
+			var locationField = el('div', 'ass-reschedule-field');
+			var locationLabel = el('label', '', t.location);
+			var locationSelect = el('select');
+			locationLabel.setAttribute('for', 'ass-reschedule-location');
+			locationSelect.id = 'ass-reschedule-location';
+			data.locations.forEach(function (location) {
+				var option = el('option', '', location.label);
+				option.value = location.key;
+				option.selected = location.key === data.current;
+				locationSelect.appendChild(option);
+			});
+			locationField.appendChild(locationLabel);
+			locationField.appendChild(locationSelect);
+
+			var dateField = el('div', 'ass-reschedule-field');
+			var dateLabel = el('label', '', t.date);
+			var dateSelect = el('select');
+			var noDates = el('p', 'ass-modal-error', t.noDates);
+			dateLabel.setAttribute('for', 'ass-reschedule-date');
+			dateSelect.id = 'ass-reschedule-date';
+			dateField.appendChild(dateLabel);
+			dateField.appendChild(dateSelect);
+			dateField.appendChild(noDates);
+
+			var errorBox = el('p', 'ass-modal-error');
+			errorBox.hidden = true;
+
+			body.appendChild(locationField);
+			body.appendChild(dateField);
+			body.appendChild(errorBox);
+
+			var saveButton = null;
+
+			function fillDates() {
+				var location = data.locations.filter(function (item) {
+					return item.key === locationSelect.value;
+				})[0];
+				var dates = location ? location.dates : [];
+
+				dateSelect.textContent = '';
+				dates.forEach(function (item) {
+					var option = el('option', '', item.label);
+					option.value = item.date;
+					dateSelect.appendChild(option);
+				});
+
+				dateSelect.disabled = dates.length === 0;
+				dateSelect.hidden = dates.length === 0;
+				noDates.hidden = dates.length > 0;
+				if (saveButton) {
+					saveButton.dataset.blocked = dates.length === 0 ? '1' : '0';
+					saveButton.disabled = dates.length === 0;
+				}
+			}
+
+			function save() {
+				if (dialog.isBusy() || !dateSelect.value) {
+					return;
+				}
+				errorBox.hidden = true;
+				setBusy(true);
+
+				$.post(cfg.ajaxUrl, {
+					action: 'ass_missed_reschedule',
+					nonce: cfg.missedNonce,
+					order_id: orderId,
+					location: locationSelect.value,
+					date: dateSelect.value
+				}).done(function (response) {
+					if (response && response.success) {
+						dialog.release();
+						window.location.reload();
+						return;
+					}
+					setBusy(false);
+					errorBox.textContent = response && response.data && response.data.message ? response.data.message : t.requestFailed;
+					errorBox.hidden = false;
+				}).fail(function () {
+					setBusy(false);
+					errorBox.textContent = t.requestFailed;
+					errorBox.hidden = false;
+				});
+			}
+
+			setButtons([
+				{ label: t.cancel, onClick: close },
+				{
+					label: t.rescheduleSave,
+					primary: true,
+					ref: function (node) {
+						saveButton = node;
+					},
+					onClick: save
+				}
+			]);
+
+			locationSelect.addEventListener('change', fillDates);
+			fillDates();
+			locationSelect.focus();
+		}
+
+		message(t.loading, false);
+
+		$.post(cfg.ajaxUrl, {
+			action: 'ass_missed_options',
+			nonce: cfg.missedNonce,
+			order_id: orderId
+		}).done(function (response) {
+			if (!response || !response.success) {
+				message(response && response.data && response.data.message ? response.data.message : t.requestFailed, true);
+				return;
+			}
+			render(response.data);
+		}).fail(function () {
+			message(t.requestFailed, true);
+		});
+	}
+
+	function openMissedCheck(ids) {
+		if (!ids || ids.length === 0) {
+			window.alert(t.noSelection);
+			return;
+		}
+
+		var dialog = simpleModal(t.checkTitle, 'ass-check-modal');
+		var changed = false;
+
+		dialog.onClose(function () {
+			if (changed) {
+				window.location.reload();
+			}
+		});
+
+		function showResult(data) {
+			var held = data && data.held ? data.held : [];
+			var skipped = data && data.skipped ? data.skipped : [];
+
+			changed = held.length > 0;
+			dialog.body.textContent = '';
+			dialog.body.appendChild(el('p', 'ass-modal-summary', format(t.checkHeld, held.length)));
+
+			if (held.length > 0) {
+				var heldList = el('ul', 'ass-modal-list');
+				held.forEach(function (number) {
+					heldList.appendChild(el('li', '', '#' + number));
+				});
+				dialog.body.appendChild(heldList);
+			}
+
+			if (skipped.length > 0) {
+				var skippedBox = el('div', 'notice notice-warning inline ass-modal-notice');
+				var skippedList = el('ul', 'ass-modal-list');
+				skippedBox.appendChild(el('p', '', format(t.checkSkipped, skipped.length)));
+				skipped.forEach(function (item) {
+					skippedList.appendChild(el('li', '', format(t.orderLine, item.number, item.reason)));
+				});
+				skippedBox.appendChild(skippedList);
+				dialog.body.appendChild(skippedBox);
+			}
+
+			dialog.setButtons([{ label: t.close, primary: true, onClick: dialog.close }]);
+		}
+
+		function run() {
+			if (dialog.isBusy()) {
+				return;
+			}
+			dialog.message(t.checkRunning, false);
+			dialog.setBusy(true);
+
+			$.post(cfg.ajaxUrl, {
+				action: 'ass_missed_check',
+				nonce: cfg.missedNonce,
+				order_ids: ids.join(',')
+			}).done(function (response) {
+				dialog.setBusy(false);
+				if (!response || !response.success) {
+					dialog.message(response && response.data && response.data.message ? response.data.message : t.requestFailed, true);
+					return;
+				}
+				showResult(response.data);
+			}).fail(function () {
+				dialog.setBusy(false);
+				dialog.message(t.requestFailed, true);
+			});
+		}
+
+		dialog.body.appendChild(el('p', 'ass-modal-summary', format(t.checkIntro, ids.length)));
+		dialog.setButtons([
+			{ label: t.cancel, onClick: dialog.close },
+			{ label: t.checkRun, primary: true, onClick: run }
+		]);
+	}
+
+	$(document).on('click', '.ass-missed-reschedule', function (event) {
+		event.preventDefault();
+		openReschedule(parseInt($(this).data('order-id'), 10));
+	});
 
 	$(function () {
 		if (cfg.context === 'pickup_page') {
