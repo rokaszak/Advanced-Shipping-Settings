@@ -102,8 +102,12 @@ class Missed_Pickup_Admin {
 				}
 
 				$dates = [];
-				foreach ( Checkout_Handler::available_dates_for_tags( $rule, $products_tags ) as $date_info ) {
-					$dates[ (string) $date_info['date'] ] = self::date_label( $date_info );
+				foreach ( Checkout_Handler::available_dates_for_tags( $rule, $products_tags, true ) as $date_info ) {
+					$label = self::date_label( $date_info );
+					if ( ! Shipping_Filter::instance()->is_date_visible( $date_info ) ) {
+						$label .= ' · Įprasta rezervacija uždaryta';
+					}
+					$dates[ (string) $date_info['date'] ] = $label;
 				}
 
 				$title = trim( (string) $method->get_title() );

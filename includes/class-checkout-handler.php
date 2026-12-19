@@ -374,12 +374,17 @@ class Checkout_Handler {
 		return self::available_dates_for_tags( $rule, $products_tags );
 	}
 
-	public static function available_dates_for_tags( array $rule, array $products_tags ): array {
+	public static function available_dates_for_tags( array $rule, array $products_tags, bool $include_closed = false ): array {
 		$dates = $rule['dates'] ?? [];
 		$available_dates = [];
+		$today = current_datetime()->format( 'Y-m-d' );
 
 		foreach ( $dates as $date_info ) {
-			if ( ! Shipping_Filter::instance()->is_date_visible( $date_info ) ) {
+			if ( $include_closed ) {
+				if ( empty( $date_info['date'] ) || (string) $date_info['date'] < $today ) {
+					continue;
+				}
+			} elseif ( ! Shipping_Filter::instance()->is_date_visible( $date_info ) ) {
 				continue;
 			}
 
