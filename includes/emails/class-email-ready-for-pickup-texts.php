@@ -10,11 +10,15 @@ class Email_Ready_For_Pickup_Texts {
 	const OPTION = 'woocommerce_ass_ready_for_pickup_settings';
 
 	public static function default_code_label(): string {
-		return Pickup_Helper::default_text( 'Your pickup code', 'Tavo atsiėmimo kodas' );
+		return Pickup_Helper::default_text( 'Your pickup code', 'Jūsų atsiėmimo kodas' );
 	}
 
 	public static function default_code_hint(): string {
-		return Pickup_Helper::default_text( 'Show this code or the QR code when you collect your order.', 'Atsiimdamas užsakymą parodyk šį kodą arba QR kodą.' );
+		return Pickup_Helper::default_text( 'When collecting the order, have this code or the QR code ready.', 'Atsiimdami užsakymą, pasiruoškite šį kodą arba QR kodą.' );
+	}
+
+	public static function default_ready_line(): string {
+		return Pickup_Helper::default_text( 'Your order #%1$s is ready for pickup.', 'Jūsų užsakymas #%1$s paruoštas atsiimti.' );
 	}
 
 	public static function default_point_line(): string {

@@ -31,7 +31,6 @@ class Missed_Pickup {
 		add_filter( 'woocommerce_email_classes', [ $this, 'register_email_class' ] );
 		add_action( 'woocommerce_before_order_object_save', [ $this, 'guard_ready_status' ], 10, 1 );
 		add_action( 'woocommerce_order_status_changed', [ $this, 'clear_flag' ], 10, 4 );
-		add_action( 'woocommerce_email_order_meta', [ $this, 'email_rules' ], 20, 4 );
 	}
 
 	public static function is_missed( \WC_Order $order ): bool {
@@ -242,25 +241,16 @@ class Missed_Pickup {
 		$order->save();
 	}
 
-	public function email_rules( $order, $sent_to_admin, $plain_text, $email = null ): void {
-		if ( $sent_to_admin || ! $order instanceof \WC_Order || ! is_object( $email ) || ! isset( $email->id ) ) {
-			return;
+	public static function rules_for_email( \WC_Order $order, $email ): string {
+		$id = is_object( $email ) && isset( $email->id ) ? (string) $email->id : '';
+		if ( 'ass_missed_pickup' === $id ) {
+			$saved = self::saved_rules( $order );
+			return '' !== $saved ? $saved : self::order_rules( $order );
 		}
-		if ( ! in_array( (string) $email->id, [ 'customer_processing_order', 'ass_ready_for_pickup' ], true ) ) {
-			return;
+		if ( ! in_array( $id, [ 'customer_processing_order', 'ass_ready_for_pickup' ], true ) ) {
+			return '';
 		}
-
-		$rules = self::order_rules( $order );
-		if ( '' === $rules ) {
-			return;
-		}
-
-		if ( $plain_text ) {
-			echo "\n" . wp_strip_all_tags( $rules ) . "\n";
-			return;
-		}
-
-		echo '<div class="ass-missed-rules" style="margin: 16px 0 0;">' . self::rules_html( $rules ) . '</div>';
+		return self::order_rules( $order );
 	}
 
 	private function log( string $message ): void {

@@ -173,6 +173,56 @@ class Pickup_Helper {
 		return preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ? $date : '';
 	}
 
+	public static function rule_type( \WC_Order $order ): string {
+		$stored = (string) $order->get_meta( self::META_RULE_TYPE );
+		if ( '' !== $stored ) {
+			return $stored;
+		}
+		$rule = self::get_rule( self::get_method_id( $order ) );
+		return null !== $rule ? (string) ( $rule['type'] ?? '' ) : '';
+	}
+
+	public static function order_tag_ids( \WC_Order $order ): ?array {
+		$tags = [];
+		foreach ( $order->get_items() as $item ) {
+			$product = $item instanceof \WC_Order_Item_Product ? $item->get_product() : null;
+			if ( ! $product ) {
+				return null;
+			}
+			$tags[] = $product->get_tag_ids();
+		}
+		return $tags ? $tags : null;
+	}
+
+	public static function can_pay_again( \WC_Order $order ): bool {
+		$type = self::rule_type( $order );
+		if ( 'by_date' === $type ) {
+			return self::is_date_still_available( $order );
+		}
+		if ( 'asap' === $type ) {
+			return true;
+		}
+		return '' === $type && ! self::uses_own_pickup( $order );
+	}
+
+	public static function is_date_still_available( \WC_Order $order ): bool {
+		$date = self::get_pickup_date( $order );
+		$rule = self::get_rule( self::get_method_id( $order ) );
+		if ( '' === $date || null === $rule || 'by_date' !== ( $rule['type'] ?? '' ) ) {
+			return false;
+		}
+		$products_tags = self::order_tag_ids( $order );
+		if ( null === $products_tags ) {
+			return false;
+		}
+		foreach ( Checkout_Handler::available_dates_for_tags( $rule, $products_tags ) as $date_info ) {
+			if ( isset( $date_info['date'] ) && $date === (string) $date_info['date'] ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public static function day_name( string $date ): string {
 		$parsed = \DateTime::createFromFormat( '!Y-m-d', $date );
 		if ( ! $parsed || $parsed->format( 'Y-m-d' ) !== $date ) {

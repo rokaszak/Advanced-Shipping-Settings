@@ -87,9 +87,10 @@ class Bus_Stations {
 			$name    = trim( (string) preg_replace( '/\s+/u', ' ', (string) ( $row['name'] ?? '' ) ) );
 			$address = trim( (string) preg_replace( '/\s+/u', ' ', (string) ( $row['address'] ?? '' ) ) );
 			self::$stations[ $identifier ] = [
-				'label' => trim( $name . ' ' . $address ),
-				'name'  => $name,
-				'city'  => trim( (string) ( $row['city'] ?? '' ) ),
+				'label'   => trim( $name . ' ' . $address ),
+				'name'    => $name,
+				'address' => $address,
+				'city'    => trim( (string) ( $row['city'] ?? '' ) ),
 			];
 		}
 

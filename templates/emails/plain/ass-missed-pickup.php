@@ -7,8 +7,8 @@ $greeting_with_name    = $email->get_option( 'greeting_with_name', 'Hi %s,' );
 $greeting_without_name = $email->get_option( 'greeting_without_name', 'Hi,' );
 $missed_line           = $email->get_option( 'missed_line', \ASS\Email_Missed_Pickup::default_missed_line() );
 $thanks_line           = $email->get_option( 'thanks_line', 'Thanks!' );
-$missed_rules          = isset( $missed_rules ) ? (string) $missed_rules : '';
 $missed_date           = isset( $missed_date ) ? (string) $missed_date : '';
+$stop_line             = trim( (string) $email->get_option( 'stop_line', \ASS\Email_Missed_Pickup::default_stop_line() ) );
 
 echo '= ' . esc_html( $email_heading ) . " =\n\n";
 
@@ -22,8 +22,8 @@ if ( '' !== trim( (string) $missed_line ) ) {
 	echo esc_html( \ASS\Email_Ready_For_Pickup_Texts::format( (string) $missed_line, $order->get_order_number(), $missed_date ) ) . "\n\n";
 }
 
-if ( '' !== trim( $missed_rules ) ) {
-	echo wp_strip_all_tags( $missed_rules ) . "\n\n";
+if ( '' !== $stop_line ) {
+	echo esc_html( $stop_line ) . "\n\n";
 }
 
 echo "=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\n\n";

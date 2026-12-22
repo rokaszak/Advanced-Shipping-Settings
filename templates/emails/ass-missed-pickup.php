@@ -11,9 +11,9 @@ do_action( 'woocommerce_email_header', $email_heading, $email );
 $greeting_with_name    = $email->get_option( 'greeting_with_name', 'Hi %s,' );
 $greeting_without_name = $email->get_option( 'greeting_without_name', 'Hi,' );
 $missed_line           = $email->get_option( 'missed_line', \ASS\Email_Missed_Pickup::default_missed_line() );
-$order_reminder_line   = $email->get_option( 'order_reminder_line' );
-$missed_rules          = isset( $missed_rules ) ? (string) $missed_rules : '';
+$stop_line             = trim( (string) $email->get_option( 'stop_line', \ASS\Email_Missed_Pickup::default_stop_line() ) );
 $missed_date           = isset( $missed_date ) ? (string) $missed_date : '';
+$missed_text           = '' !== trim( (string) $missed_line ) ? \ASS\Email_Ready_For_Pickup_Texts::format( (string) $missed_line, $order->get_order_number(), $missed_date ) : '';
 ?>
 <?php echo $email_improvements_enabled ? '<div class="email-introduction">' : ''; ?>
 <p>
@@ -25,14 +25,11 @@ if ( ! empty( $order->get_billing_first_name() ) ) {
 }
 ?>
 </p>
-<?php if ( '' !== trim( (string) $missed_line ) ) : ?>
-	<p><?php echo esc_html( \ASS\Email_Ready_For_Pickup_Texts::format( (string) $missed_line, $order->get_order_number(), $missed_date ) ); ?></p>
+<?php if ( '' !== $missed_text ) : ?>
+	<p><?php echo esc_html( $missed_text ); ?></p>
 <?php endif; ?>
-<?php if ( '' !== trim( $missed_rules ) ) : ?>
-	<?php echo \ASS\Missed_Pickup::rules_html( $missed_rules ); ?>
-<?php endif; ?>
-<?php if ( $email_improvements_enabled && '' !== trim( (string) $order_reminder_line ) ) : ?>
-	<p><?php echo esc_html( $order_reminder_line ); ?></p>
+<?php if ( '' !== $stop_line ) : ?>
+	<?php echo \ASS\Email_Shipping_Card::notice( $stop_line ); ?>
 <?php endif; ?>
 <?php echo $email_improvements_enabled ? '</div>' : ''; ?>
 

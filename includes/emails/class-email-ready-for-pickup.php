@@ -59,18 +59,11 @@ class Email_Ready_For_Pickup extends \WC_Email {
 					'default'     => __( 'Hi,', 'advanced-shipping-settings' ),
 					'desc_tip'    => true,
 				],
-				'ready_at_line'          => [
+				'ready_line'             => [
 					'title'       => __( 'Ready for pickup line', 'advanced-shipping-settings' ),
 					'type'        => 'text',
-					'description' => __( 'Use %1$s for order number, %2$s for pickup location name.', 'advanced-shipping-settings' ),
-					'default'     => __( 'Your order #%1$s is ready for pickup at %2$s.', 'advanced-shipping-settings' ),
-					'desc_tip'    => true,
-				],
-				'fallback_location_name' => [
-					'title'       => __( 'Fallback location name', 'advanced-shipping-settings' ),
-					'type'        => 'text',
-					'description' => __( 'Shown when the pickup location name is not available.', 'advanced-shipping-settings' ),
-					'default'     => __( 'your chosen location', 'advanced-shipping-settings' ),
+					'description' => __( 'Use %1$s for order number. The pickup place is shown in the shipping card below.', 'advanced-shipping-settings' ),
+					'default'     => Email_Ready_For_Pickup_Texts::default_ready_line(),
 					'desc_tip'    => true,
 				],
 				'pickup_code_label'      => [
@@ -83,7 +76,7 @@ class Email_Ready_For_Pickup extends \WC_Email {
 				'pickup_code_hint'       => [
 					'title'       => __( 'Pickup code hint', 'advanced-shipping-settings' ),
 					'type'        => 'text',
-					'description' => __( 'Shown below the QR code. Leave empty to hide.', 'advanced-shipping-settings' ),
+					'description' => __( 'Shown under the pickup code on the website order page and in the plain-text email.', 'advanced-shipping-settings' ),
 					'default'     => self::default_code_hint(),
 					'desc_tip'    => true,
 				],
@@ -92,20 +85,6 @@ class Email_Ready_For_Pickup extends \WC_Email {
 					'type'        => 'text',
 					'description' => __( 'Shown for orders shipped to an external pickup point (for example a bus station). Use %s for the pickup point name. Leave empty to hide.', 'advanced-shipping-settings' ),
 					'default'     => self::default_point_line(),
-					'desc_tip'    => true,
-				],
-				'method_info_intro'      => [
-					'title'       => __( 'Method info intro', 'advanced-shipping-settings' ),
-					'type'        => 'text',
-					'description' => __( 'Optional line before the pickup location description (address, hours, etc.). Leave empty to hide.', 'advanced-shipping-settings' ),
-					'default'     => __( 'Some information about the method:', 'advanced-shipping-settings' ),
-					'desc_tip'    => true,
-				],
-				'order_reminder_line'    => [
-					'title'       => __( 'Order reminder line', 'advanced-shipping-settings' ),
-					'type'        => 'text',
-					'description' => __( 'Shown before the order details table (when email improvements are enabled).', 'advanced-shipping-settings' ),
-					'default'     => __( "Here's a reminder of what you've ordered:", 'advanced-shipping-settings' ),
 					'desc_tip'    => true,
 				],
 				'thanks_line'            => [
@@ -120,11 +99,11 @@ class Email_Ready_For_Pickup extends \WC_Email {
 	}
 
 	public function get_default_subject() {
-		return __( 'Your {site_title} order #{order_number} is ready for pickup', 'advanced-shipping-settings' );
+		return Pickup_Helper::default_text( 'Your order #{order_number} is ready for pickup', 'Galite atsiimti užsakymą #{order_number}' );
 	}
 
 	public function get_default_heading() {
-		return __( 'Order #{order_number} is ready for pickup', 'advanced-shipping-settings' );
+		return Pickup_Helper::default_text( 'Order #{order_number} is ready for pickup', 'Užsakymas #{order_number} paruoštas atsiimti' );
 	}
 
 	public function get_default_additional_content() {

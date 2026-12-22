@@ -45,18 +45,18 @@ class Email_Missed_Pickup extends \WC_Email {
 					'default'     => Pickup_Helper::default_text( 'Hi,', 'Sveiki,' ),
 					'desc_tip'    => true,
 				],
+				'stop_line'             => [
+					'title'       => __( 'On hold notice', 'advanced-shipping-settings' ),
+					'type'        => 'text',
+					'description' => __( 'Shown in red under the not picked up line, so the customer does not come to collect the order.', 'advanced-shipping-settings' ),
+					'default'     => self::default_stop_line(),
+					'desc_tip'    => true,
+				],
 				'missed_line'           => [
 					'title'       => __( 'Not picked up line', 'advanced-shipping-settings' ),
 					'type'        => 'text',
 					'description' => __( 'Use %1$s for order number, %2$s for the reservation date.', 'advanced-shipping-settings' ),
 					'default'     => self::default_missed_line(),
-					'desc_tip'    => true,
-				],
-				'order_reminder_line'   => [
-					'title'       => __( 'Order reminder line', 'advanced-shipping-settings' ),
-					'type'        => 'text',
-					'description' => __( 'Shown before the order details table (when email improvements are enabled).', 'advanced-shipping-settings' ),
-					'default'     => Pickup_Helper::default_text( "Here's a reminder of what you've ordered:", 'Primename, ką užsisakėte:' ),
 					'desc_tip'    => true,
 				],
 				'thanks_line'           => [
@@ -73,16 +73,20 @@ class Email_Missed_Pickup extends \WC_Email {
 	public static function default_missed_line(): string {
 		return Pickup_Helper::default_text(
 			'Your order #%1$s was not picked up on its reservation date (%2$s), so it has been put on hold.',
-			'Jūsų užsakymas #%1$s nebuvo atsiimtas rezervacijos dieną (%2$s), todėl jis sustabdytas.'
+			'Užsakymas #%1$s nebuvo atsiimtas rezervacijos dieną (%2$s), todėl jis sustabdytas.'
 		);
 	}
 
+	public static function default_stop_line(): string {
+		return Pickup_Helper::default_text( 'This order cannot be collected now.', 'Atvykti atsiimti šio užsakymo dabar negalima.' );
+	}
+
 	public function get_default_subject() {
-		return Pickup_Helper::default_text( 'Your {site_title} order #{order_number} was not picked up', 'Užsakymas #{order_number} neatsiimtas' );
+		return Pickup_Helper::default_text( 'Order #{order_number} is on hold', 'Užsakymas #{order_number} sustabdytas' );
 	}
 
 	public function get_default_heading() {
-		return Pickup_Helper::default_text( 'Order #{order_number} was not picked up', 'Užsakymas neatsiimtas' );
+		return Pickup_Helper::default_text( 'Order #{order_number} is on hold', 'Užsakymas #{order_number} sustabdytas' );
 	}
 
 	public function get_default_additional_content() {
@@ -139,16 +143,7 @@ class Email_Missed_Pickup extends \WC_Email {
 		$is_preview = (bool) apply_filters( 'woocommerce_is_email_preview', false );
 		$is_order   = is_a( $this->object, 'WC_Order' );
 
-		if ( ! $is_preview && $is_order ) {
-			$rules = Missed_Pickup::saved_rules( $this->object );
-			if ( '' === $rules ) {
-				$rules = Missed_Pickup::order_rules( $this->object );
-			}
-			$date = Pickup_Helper::get_pickup_date( $this->object );
-		} else {
-			$rules = Pickup_Helper::default_text( 'The missed pickup rules of the pickup location are shown here.', 'Čia rodomos atsiėmimo vietos neatsiėmimo taisyklės.' );
-			$date  = wp_date( 'Y-m-d' );
-		}
+		$date = ! $is_preview && $is_order ? Pickup_Helper::get_pickup_date( $this->object ) : wp_date( 'Y-m-d' );
 
 		return [
 			'order'              => $this->object,
@@ -157,7 +152,6 @@ class Email_Missed_Pickup extends \WC_Email {
 			'sent_to_admin'      => false,
 			'plain_text'         => $plain_text,
 			'email'              => $this,
-			'missed_rules'       => $rules,
 			'missed_date'        => $date,
 		];
 	}

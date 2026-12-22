@@ -27,7 +27,7 @@ class Plugin_Core {
 
 	private function define_constants(): void {
 		if ( ! defined( 'ASS_VERSION' ) ) {
-			define( 'ASS_VERSION', '1.7.25' );
+			define( 'ASS_VERSION', '1.7.26' );
 		}	
 		if ( ! defined( 'ASS_PATH' ) ) {
 			define( 'ASS_PATH', plugin_dir_path( dirname( __FILE__ ) ) );
@@ -60,6 +60,7 @@ class Plugin_Core {
 		require_once ASS_PATH . 'includes/emails/class-email-ready-for-pickup-texts.php';
 		require_once ASS_PATH . 'includes/class-ready-for-pickup.php';
 		require_once ASS_PATH . 'includes/class-missed-pickup.php';
+		require_once ASS_PATH . 'includes/class-email-shipping-card.php';
 
 		if ( is_admin() ) {
 			require_once ASS_PATH . 'admin/class-admin-menu.php';
@@ -95,6 +96,7 @@ class Plugin_Core {
 		Pickup_Code::instance();
 		Pickup_Rest_Api::instance();
 		Missed_Pickup::instance();
+		Email_Shipping_Card::instance();
 
 		if ( is_admin() ) {
 			Admin_Menu::instance();

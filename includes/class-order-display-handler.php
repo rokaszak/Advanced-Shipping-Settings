@@ -29,9 +29,6 @@ class Order_Display_Handler {
 		// Save admin order meta edits
 		add_action( 'woocommerce_process_shop_order_meta', [ $this, 'save_admin_order_meta' ], 10, 1 );
 		
-		// Email display
-		add_action( 'woocommerce_email_order_meta', [ $this, 'display_email_order_meta' ], 10, 4 );
-		
 		// Customer order details display
 		add_action( 'woocommerce_order_details_after_order_table', [ $this, 'display_customer_order_details' ], 10, 1 );
 		add_action( 'woocommerce_order_details_before_order_table', [ $this, 'display_customer_pickup_code' ], 5, 1 );
